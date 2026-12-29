@@ -7,10 +7,6 @@
   box-sizing: border-box;
 }
 
-body {
-  background: url('./huzz100/public/vite.svg');
-}
-
 :root {
   /* Enhanced Gaming Color Palette */
   --primary-purple: #8B5CF6;

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import '../styles/TicTacToe.css';
+import '../styles/TIcTacToe.css';
 
 const TicTacToe = () => {
   const [board, setBoard] = useState(Array(9).fill(null));

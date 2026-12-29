@@ -1,7 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { FaPlay, FaStar, FaGamepad, FaTrophy, FaFire, FaLock } from 'react-icons/fa';
 import { useState, useMemo } from 'react';
-import '../styles/GameGrid.css';
+import '../styles/gamegrid.css';
 import snakeImg from '../assets/snake.png';
 import tictactoeImg from '../assets/tictactoe.png';
 import tetrisImg from '../assets/tetris.png';
