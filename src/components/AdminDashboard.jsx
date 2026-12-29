@@ -242,6 +242,7 @@ const AdminDashboard = () => {
 
   const handleLogout = () => {
     localStorage.removeItem('authToken');
+    localStorage.removeItem('userInfo');
     window.location.href = '/';
   };
 
