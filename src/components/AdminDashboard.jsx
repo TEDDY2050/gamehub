@@ -91,7 +91,7 @@ const AdminDashboard = () => {
 
   const fetchStats = async () => {
     try {
-      const response = await fetch('http://localhost:5000/api/admin/stats', {
+      const response = await fetch('/api/admin/stats', {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const data = await response.json();
@@ -104,7 +104,7 @@ const AdminDashboard = () => {
   const fetchUsers = async () => {
     setLoading(true);
     try {
-      const response = await fetch('http://localhost:5000/api/admin/users', {
+      const response = await fetch('/api/admin/users', {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const data = await response.json();
@@ -118,7 +118,7 @@ const AdminDashboard = () => {
   const fetchGames = async () => {
     setLoading(true);
     try {
-      const response = await fetch('http://localhost:5000/api/admin/games', {
+      const response = await fetch('/api/admin/games', {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const data = await response.json();
@@ -133,7 +133,7 @@ const AdminDashboard = () => {
     if (!confirm('Are you sure you want to delete this user?')) return;
     
     try {
-      const response = await fetch(`http://localhost:5000/api/admin/users/${userId}`, {
+      const response = await fetch(`/api/admin/users/${userId}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -149,7 +149,7 @@ const AdminDashboard = () => {
 
   const handleToggleGame = async (gameId) => {
     try {
-      const response = await fetch(`http://localhost:5000/api/admin/games/${gameId}/toggle`, {
+      const response = await fetch(`/api/admin/games/${gameId}/toggle`, {
         method: 'PUT',
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -198,8 +198,8 @@ const AdminDashboard = () => {
   const handleSaveGame = async () => {
     try {
       const url = modalType === 'addGame' 
-        ? 'http://localhost:5000/api/admin/games'
-        : `http://localhost:5000/api/admin/games/${selectedItem._id}`;
+        ? '/api/admin/games'
+        : `/api/admin/games/${selectedItem._id}`;
       
       const method = modalType === 'addGame' ? 'POST' : 'PUT';
       
@@ -226,7 +226,7 @@ const AdminDashboard = () => {
     if (!confirm('Are you sure you want to delete this game?')) return;
     
     try {
-      const response = await fetch(`http://localhost:5000/api/admin/games/${gameId}`, {
+      const response = await fetch(`/api/admin/games/${gameId}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
       });

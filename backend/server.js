@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import jwt from 'jsonwebtoken';
 import bodyParser from 'body-parser';
 import cors from 'cors';
+import { pathToFileURL } from 'url';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -21,7 +22,7 @@ const userSchema = new mongoosePkg.Schema({
     lastLogin: { type: Date }
 });
 
-const User = mongoosePkg.model('User', userSchema);
+const User = mongoosePkg.models.User || mongoosePkg.model('User', userSchema);
 
 // Game Schema
 const gameSchema = new mongoosePkg.Schema({
@@ -38,22 +39,41 @@ const gameSchema = new mongoosePkg.Schema({
     createdAt: { type: Date, default: Date.now }
 });
 
-const Game = mongoosePkg.model('Game', gameSchema);
+const Game = mongoosePkg.models.Game || mongoosePkg.model('Game', gameSchema);
 
 // MongoDB connection
 const MONGODB_URI = process.env.MONGODB_URI || 'mongodb+srv://jhonalineh099:okokok@cluster0.6wlsakx.mongodb.net/gamehub';
 
-mongoose.connect(MONGODB_URI, {
-    useNewUrlParser: true,
-    useUnifiedTopology: true
-})
-.then(() => {
-    console.log('MongoDB connected successfully');
-    // Create default admin user
-    createDefaultAdmin();
-})
-.catch((error) => {
-    console.error('MongoDB connection error:', error);
+let connectionPromise = null;
+
+async function connectDB() {
+    if (mongoose.connection.readyState === 1) {
+        return mongoose.connection;
+    }
+    if (!connectionPromise) {
+        connectionPromise = mongoose.connect(MONGODB_URI)
+            .then(async (conn) => {
+                console.log('MongoDB connected successfully');
+                await createDefaultAdmin();
+                return conn;
+            })
+            .catch((error) => {
+                connectionPromise = null;
+                console.error('MongoDB connection error:', error);
+                throw error;
+            });
+    }
+    return connectionPromise;
+}
+
+// Ensure MongoDB is connected before handling API routes (needed for serverless cold starts)
+app.use('/api', async (req, res, next) => {
+    try {
+        await connectDB();
+        next();
+    } catch (error) {
+        res.status(500).json({ message: 'Database connection error', error: error.message });
+    }
 });
 
 // Create default admin user
@@ -87,12 +107,12 @@ const authenticateToken = (req, res, next) => {
         if (err) {
             return res.status(403).json({ message: 'Invalid token' });
         }
-        
+
         const user = await User.findById(decoded.id);
         if (!user) {
             return res.status(403).json({ message: 'User not found' });
         }
-        
+
         req.user = user;
         next();
     });
@@ -128,7 +148,7 @@ app.post('/api/signup', async (req, res) => {
         // Generate JWT token
         const token = jwt.sign({ id: newUser._id }, JWT_SECRET, { expiresIn: '24h' });
 
-        res.status(201).json({ 
+        res.status(201).json({
             token,
             user: {
                 id: newUser._id,
@@ -164,7 +184,7 @@ app.post('/api/login', async (req, res) => {
         // Generate JWT token
         const token = jwt.sign({ id: user._id }, JWT_SECRET, { expiresIn: '24h' });
 
-        res.status(200).json({ 
+        res.status(200).json({
             token,
             user: {
                 id: user._id,
@@ -185,12 +205,12 @@ app.get('/api/admin/stats', authenticateToken, requireAdmin, async (req, res) =>
         const totalUsers = await User.countDocuments();
         const totalGames = await Game.countDocuments();
         const activeGames = await Game.countDocuments({ isActive: true });
-        
+
         // Get new users in last 7 days
         const sevenDaysAgo = new Date();
         sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-        const newUsers = await User.countDocuments({ 
-            createdAt: { $gte: sevenDaysAgo } 
+        const newUsers = await User.countDocuments({
+            createdAt: { $gte: sevenDaysAgo }
         });
 
         // Get recent users
@@ -217,7 +237,7 @@ app.get('/api/admin/users', authenticateToken, requireAdmin, async (req, res) =>
         const users = await User.find()
             .select('username role createdAt lastLogin')
             .sort({ createdAt: -1 });
-        
+
         res.json({ users });
     } catch (error) {
         res.status(500).json({ message: 'Server error', error: error.message });
@@ -257,7 +277,7 @@ app.get('/api/admin/games', authenticateToken, requireAdmin, async (req, res) =>
 app.post('/api/admin/games', authenticateToken, requireAdmin, async (req, res) => {
     try {
         const gameData = req.body;
-        
+
         // Check if game ID already exists
         const existingGame = await Game.findOne({ id: gameData.id });
         if (existingGame) {
@@ -266,7 +286,7 @@ app.post('/api/admin/games', authenticateToken, requireAdmin, async (req, res) =
 
         const newGame = new Game(gameData);
         await newGame.save();
-        
+
         res.status(201).json({ message: 'Game added successfully', game: newGame });
     } catch (error) {
         res.status(500).json({ message: 'Server error', error: error.message });
@@ -281,11 +301,11 @@ app.put('/api/admin/games/:id', authenticateToken, requireAdmin, async (req, res
             req.body,
             { new: true }
         );
-        
+
         if (!updatedGame) {
             return res.status(404).json({ message: 'Game not found' });
         }
-        
+
         res.json({ message: 'Game updated successfully', game: updatedGame });
     } catch (error) {
         res.status(500).json({ message: 'Server error', error: error.message });
@@ -302,7 +322,7 @@ app.put('/api/admin/games/:id/toggle', authenticateToken, requireAdmin, async (r
 
         game.isActive = !game.isActive;
         await game.save();
-        
+
         res.json({ message: 'Game status updated successfully', game });
     } catch (error) {
         res.status(500).json({ message: 'Server error', error: error.message });
@@ -316,7 +336,7 @@ app.delete('/api/admin/games/:id', authenticateToken, requireAdmin, async (req, 
         if (!deletedGame) {
             return res.status(404).json({ message: 'Game not found' });
         }
-        
+
         res.json({ message: 'Game deleted successfully' });
     } catch (error) {
         res.status(500).json({ message: 'Server error', error: error.message });
@@ -334,7 +354,14 @@ app.get('/api/games', async (req, res) => {
     }
 });
 
-app.listen(PORT, () => {
-    console.log(`Server is running on port ${PORT}`);
-    console.log(`Admin login: username=admin, password=admin123`);
-});
+const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+
+if (isDirectRun) {
+    connectDB().catch(() => {});
+    app.listen(PORT, () => {
+        console.log(`Server is running on port ${PORT}`);
+        console.log(`Admin login: username=admin, password=admin123`);
+    });
+}
+
+export default app;
